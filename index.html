@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relationship Timeline</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+
+        body {
+            background-color: #121212;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 40px;
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #ff0080, #7928CA);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .timeline-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 40px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        th {
+            background: linear-gradient(90deg, #ff0080, #7928CA);
+            color: white;
+            font-weight: bold;
+        }
+
+        tr:hover {
+            background: rgba(255, 0, 128, 0.1);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .ex-number {
+            font-weight: bold;
+            color: #ff0080;
+        }
+
+        .location {
+            color: #7928CA;
+        }
+
+        .details {
+            color: #e0e0e0;
+        }
+
+        /* Image Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            max-width: 80%;
+            max-height: 80%;
+            position: relative;
+            animation: zoomIn 0.3s ease;
+        }
+
+        @keyframes zoomIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .close {
+            position: absolute;
+            top: 20px;
+            right: 35px;
+            color: #fff;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .close:hover {
+            color: #ff0080;
+        }
+
+        /* Text Animation Effects */
+        .animated-text {
+            display: inline-block;
+            animation: colorShift 2s infinite alternate;
+        }
+
+        @keyframes colorShift {
+            0% { filter: hue-rotate(0deg) saturate(1); color: #ff0080; }
+            33% { filter: hue-rotate(120deg) saturate(1.5); color: #7928CA; }
+            66% { filter: hue-rotate(240deg) saturate(2); color: #00ffcc; }
+            100% { filter: hue-rotate(360deg) saturate(1); color: #ff0080; }
+        }
+
+        .glow-effect {
+            text-shadow: 0 0 10px currentColor, 0 0 20px currentColor, 0 0 30px currentColor;
+            animation: glowPulse 2s infinite alternate;
+        }
+
+        @keyframes glowPulse {
+            0% { text-shadow: 0 0 10px currentColor, 0 0 20px currentColor; }
+            100% { text-shadow: 0 0 20px currentColor, 0 0 30px currentColor, 0 0 40px currentColor; }
+        }
+
+        /* Audio Controls */
+        .audio-controls {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .audio-btn {
+            background: linear-gradient(45deg, #ff0080, #7928CA);
+            border: none;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 16px;
+        }
+
+        .audio-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(255, 0, 128, 0.5);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .timeline-table {
+                font-size: 14px;
+            }
+            
+            th, td {
+                padding: 10px;
+            }
+            
+            h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>My Relationship Timeline</h1>
+        
+        <table class="timeline-table">
+            <thead>
+                <tr>
+                    <th>Ex Number</th>
+                    <th>Grade/Year</th>
+                    <th>Location</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody id="relationshipTable">
+                <!-- Table content will be generated by JavaScript -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Image Modal -->
+    <div id="imageModal" class="modal">
+        <span class="close">&times;</span>
+        <img class="modal-content" id="modalImage">
+    </div>
+
+    <!-- Audio Controls -->
+    <div class="audio-controls">
+        <button class="audio-btn" onclick="startVoiceNarration()">🎤 Narrate</button>
+        <button class="audio-btn" onclick="stopVoiceNarration()">⏹️ Stop</button>
+    </div>
+
+    <script>
+        // Relationship Data
+        const relationships = [
+            {
+                number: 1,
+                grade: "Grade 9",
+                location: "Senior High School",
+                details: "First serious relationship in high school"
+            },
+            {
+                number: 2,
+                grade: "Grade 12",
+                location: "College (LPU)",
+                details: "Second relationship during college years"
+            },
+            {
+                number: 3,
+                grade: "College",
+                location: "LPU",
+                details: "Third relationship focused on self-love"
+            },
+            {
+                number: 4,
+                grade: "College",
+                location: "Unknown",
+                details: "Fourth relationship with third-party complications"
+            },
+            {
+                number: 5,
+                grade: "College",
+                location: "Intramuros",
+                details: "Fifth relationship involving someone with a boyfriend"
+            },
+            {
+                number: 6,
+                grade: "College",
+                location: "PLM",
+                details: "Sixth relationship with nursing student"
+            },
+            {
+                number: 7,
+                grade: "College",
+                location: "Unknown",
+                details: "Seventh relationship with whiskey gift incident"
+            },
+            {
+                number: 8,
+                grade: "3rd Year College",
+                location: "Freedom Wall",
+                details: "Eighth relationship with bullying incident"
+            },
+            {
+                number: 9,
+                grade: "4th Year College",
+                location: "Party",
+                details: "Ninth relationship (Z-axis) - bigamy/polygamy era"
+            },
+            {
+                number: 10,
+                grade: "Post-College",
+                location: "UE",
+                details: "Tenth relationship with friendzone complications"
+            }
+        ];
+
+        // Generate Table Content
+        function generateTable() {
+            const tableBody = document.getElementById('relationshipTable');
+            relationships.forEach(rel => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><span class="ex-number animated-text">Ex ${rel.number}</span></td>
+                    <td>${rel.grade}</td>
+                    <td><span class="location">${rel.location}</span></td>
+                    <td><span class="details glow-effect">${rel.details}</span></td>
+                `;
+                
+                // Add click event for modal
+                row.addEventListener('click', () => openModal(`ex${rel.number}`));
+                tableBody.appendChild(row);
+            });
+        }
+
+        // Modal Functions
+        function openModal(imageId) {
+            const modal = document.getElementById('imageModal');
+            const img = document.getElementById('modalImage');
+            img.src = `https://picsum.photos/seed/${imageId}/800/500.jpg`;
+            modal.style.display = 'flex';
+            
+            // Start text animation when modal opens
+            startTextAnimation();
+        }
+
+        function closeModal() {
+            document.getElementById('imageModal').style.display = 'none';
+            stopTextAnimation();
+        }
+
+        // Text Animation
+        let textInterval;
+        function startTextAnimation() {
+            const texts = document.querySelectorAll('.animated-text, .glow-effect');
+            textInterval = setInterval(() => {
+                texts.forEach(text => {
+                    if (!text.classList.contains('animating')) {
+                        text.classList.add('animating');
+                        setTimeout(() => text.classList.remove('animating'), 2000);
+                    }
+                });
+            }, 2000);
+        }
+
+        function stopTextAnimation() {
+            clearInterval(textInterval);
+        }
+
+        // Voice Narration
+        let speechSynthesis;
+        function startVoiceNarration() {
+            if ('speechSynthesis' in window) {
+                speechSynthesis = window.speechSynthesis;
+                const utterance = new SpeechSynthesisUtterance(
+                    "My relationship timeline includes ten significant ex-partners across different life stages. From high school to college, each relationship taught valuable lessons about love, loss, and personal growth."
+                );
+                utterance.rate = 0.8;
+                utterance.pitch = 1.2;
+                utterance.voice = speechSynthesis.getVoices()[0];
+                speechSynthesis.speak(utterance);
+            } else {
+                alert("Your browser doesn't support text-to-speech.");
+            }
+        }
+
+        function stopVoiceNarration() {
+            if (speechSynthesis && speechSynthesis.speaking) {
+                speechSynthesis.cancel();
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            generateTable();
+            
+            // Close modal when clicking outside or X button
+            document.querySelector('.close').addEventListener('click', closeModal);
+            document.getElementById('imageModal').addEventListener('click', (e) => {
+                if (e.target === document.getElementById('imageModal')) {
+                    closeModal();
+                }
+            });
+        });
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            if (document.getElementById('imageModal').style.display === 'flex') {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
